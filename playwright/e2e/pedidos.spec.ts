@@ -1,6 +1,11 @@
-import { toOrderDetails } from '../support/database'
+
+import { type InsertOrderInput, toOrderDetails } from '../support/database'
 import { expect, test } from '../support/fixtures'
+import ordersFixture from '../support/fixtures/orders.json' with { type: 'json' }
 import { generateOrderCode } from '../support/helpers'
+
+type OrderFixtureInput = Omit<InsertOrderInput, 'status'>
+const ordersData = ordersFixture as Record<'approved' | 'rejected' | 'inAnalysis', OrderFixtureInput>
 
 test.describe('Consulta de Pedido', () => {
   test.beforeEach(async ({ app }) => {
@@ -8,13 +13,7 @@ test.describe('Consulta de Pedido', () => {
   })
 
   test('deve consultar um pedido aprovado', async ({ app, ordersDb }) => {
-    const insertedOrder = await ordersDb.insertApprovedOrder({
-      color: 'midnight-black',
-      wheel_type: 'sport',
-      customer_name: 'Reginaldo Teste',
-      customer_email: 'bug@testea.dev',
-      payment_method: 'avista',
-    })
+    const insertedOrder = await ordersDb.insertApprovedOrder(ordersData.approved)
     const order = toOrderDetails(insertedOrder)
 
     await app.orderLookup.searchOrder(order.number)
@@ -23,13 +22,7 @@ test.describe('Consulta de Pedido', () => {
   })
 
   test('deve consultar um pedido reprovado', async ({ app, ordersDb }) => {
-    const insertedOrder = await ordersDb.insertRejectedOrder({
-      color: 'midnight-black',
-      wheel_type: 'sport',
-      customer_name: 'Steve Jobs',
-      customer_email: 'jobs@apple.com',
-      payment_method: 'avista',
-    })
+    const insertedOrder = await ordersDb.insertRejectedOrder(ordersData.rejected)
     const order = toOrderDetails(insertedOrder)
 
     await app.orderLookup.searchOrder(order.number)
@@ -38,13 +31,7 @@ test.describe('Consulta de Pedido', () => {
   })
 
   test('deve consultar um pedido em analise', async ({ app, ordersDb }) => {
-    const insertedOrder = await ordersDb.insertInAnalysisOrder({
-      color: 'lunar-white',
-      wheel_type: 'aero',
-      customer_name: 'João da Silva',
-      customer_email: 'joao@velo.com.br',
-      payment_method: 'avista',
-    })
+    const insertedOrder = await ordersDb.insertInAnalysisOrder(ordersData.inAnalysis)
     const order = toOrderDetails(insertedOrder)
 
     await app.orderLookup.searchOrder(order.number)

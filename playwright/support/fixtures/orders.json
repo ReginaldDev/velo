@@ -1,0 +1,23 @@
+{
+  "approved": {
+    "color": "midnight-black",
+    "wheel_type": "sport",
+    "customer_name": "Reginaldo Teste",
+    "customer_email": "bug@testea.dev",
+    "payment_method": "avista"
+  },
+  "rejected": {
+    "color": "midnight-black",
+    "wheel_type": "sport",
+    "customer_name": "Steve Jobs",
+    "customer_email": "jobs@apple.com",
+    "payment_method": "avista"
+  },
+  "inAnalysis": {
+    "color": "lunar-white",
+    "wheel_type": "aero",
+    "customer_name": "João da Silva",
+    "customer_email": "joao@velo.com.br",
+    "payment_method": "avista"
+  }
+}
