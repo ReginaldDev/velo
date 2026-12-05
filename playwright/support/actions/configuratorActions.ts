@@ -29,6 +29,27 @@ export function createConfiguratorActions(page: Page) {
     await expect(page.getByText(price)).toBeVisible()
   }
 
+  async function openLandingPage(): Promise<void> {
+    await page.goto('/')
+    await expect(page).toHaveURL('/')
+    await expect(heading).toBeVisible()
+    await expect(configureLink).toBeVisible()
+  }
+
+  async function goToConfigurator(): Promise<void> {
+    await expect(configureLink).toBeVisible()
+    await configureLink.click()
+
+    await expect(page).toHaveURL('/configure')
+    await expect(heading).toBeVisible()
+  }
+
+  async function validateOptionalUnchecked(optional: VehicleOptional): Promise<void> {
+    const checkbox = page.getByRole('checkbox', { name: new RegExp(optional, 'i') })
+    await expect(checkbox).toBeVisible()
+    await expect(checkbox).not.toBeChecked()
+  }
+
   return {
     elements: {
       configureLink,
@@ -36,15 +57,13 @@ export function createConfiguratorActions(page: Page) {
       checkoutButton,
     },
 
+    openLandingPage,
+    goToConfigurator,
+    validateOptionalUnchecked,
+
     async open(): Promise<void> {
-      await page.goto('/')
-      await expect(page).toHaveURL('/')
-
-      await expect(configureLink).toBeVisible()
-      await configureLink.click()
-
-      await expect(page).toHaveURL('/configure')
-      await expect(heading).toBeVisible()
+      await openLandingPage()
+      await goToConfigurator()
       await validatePreview('Glacier Blue', 'Aero Wheels')
       await validatePrice('R$ 40.000,00')
     },

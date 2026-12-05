@@ -162,8 +162,16 @@ export function createCheckoutActions(page: Page) {
     await expect(heading).toBeVisible()
   }
 
-  async function validateOrderConfirmation(expected: CheckoutConfirmationData): Promise<string> {
+  async function getCreatedOrderNumber(): Promise<string> {
     await expect(page).toHaveURL('/success')
+    await expect(orderNumberText).toBeVisible()
+    await expect(orderNumberText).toHaveText(/^VLO-[A-Z0-9]{6}$/)
+
+    return (await orderNumberText.textContent())?.trim() ?? ''
+  }
+
+  async function validateOrderConfirmation(expected: CheckoutConfirmationData): Promise<string> {
+    const orderNumber = await getCreatedOrderNumber()
 
     const statusHeading = page.getByRole('heading', { name: expected.statusTitle, level: 1 })
     await expect(statusHeading).toBeVisible()
@@ -177,9 +185,6 @@ export function createCheckoutActions(page: Page) {
     ).toBeVisible()
     await expect(page.getByText(expected.totalPrice)).toBeVisible()
 
-    await expect(orderNumberText).toBeVisible()
-    await expect(orderNumberText).toHaveText(/^VLO-[A-Z0-9]{6}$/)
-
     await expect(page.getByText(expected.customerName)).toBeVisible()
     await expect(page.getByText(expected.customerEmail)).toBeVisible()
     await expect(page.getByText(expected.store)).toBeVisible()
@@ -187,7 +192,7 @@ export function createCheckoutActions(page: Page) {
     await expect(lookupOrderButton).toBeVisible()
     await expect(configureAnotherButton).toBeVisible()
 
-    return (await orderNumberText.textContent())?.trim() ?? ''
+    return orderNumber
   }
 
   return {
@@ -219,6 +224,7 @@ export function createCheckoutActions(page: Page) {
     validateNoFieldError,
     validateNoValidationErrors,
     validateStillOnCheckout,
+    getCreatedOrderNumber,
     validateOrderConfirmation,
   }
 }

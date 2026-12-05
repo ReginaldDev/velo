@@ -1,5 +1,6 @@
 import { test } from '../support/fixtures'
 import type { CheckoutCustomerData, PaymentMethod } from '../support/actions/checkoutActions'
+import type { VehicleColor, VehicleWheel } from '../support/actions/configuratorActions'
 
 const validCustomer: CheckoutCustomerData = {
   name: 'João',
@@ -96,8 +97,9 @@ test.describe('Checkout - Validação de Campos Obrigatórios e Dados Inválidos
 })
 
 test.describe('Checkout e Confirmação - Pagamento à Vista (CT05)', () => {
-  test('deve criar pedido aprovado com pagamento à vista exibindo resumo e dados na confirmação', async ({
+  test('deve realizar o fluxo ponta a ponta da página principal até a confirmação do pedido aprovado à vista', async ({
     app,
+    ordersDb,
   }) => {
     const cashOrderData = {
       customer: {
@@ -111,19 +113,32 @@ test.describe('Checkout e Confirmação - Pagamento à Vista (CT05)', () => {
       paymentMethod: 'À Vista' as PaymentMethod,
       vehicle: {
         model: 'Velô Sprint',
-        color: 'Glacier Blue',
-        wheels: 'aero wheels',
+        color: 'Glacier Blue' as VehicleColor,
+        wheels: 'Aero Wheels' as VehicleWheel,
+        summaryWheels: 'aero wheels',
         totalPrice: 'R$ 40.000,00',
       },
       expectedStatus: 'Pedido Aprovado!',
     } as const
 
     // Arrange
-    await app.configurator.open()
+    await app.configurator.openLandingPage()
+
+    // Act
+    await app.configurator.goToConfigurator()
+    await app.configurator.selectColor(cashOrderData.vehicle.color)
+    await app.configurator.selectWheels(cashOrderData.vehicle.wheels)
+    await app.configurator.validateOptionalUnchecked('Precision Park')
+    await app.configurator.validateOptionalUnchecked('Flux Capacitor')
+    await app.configurator.validatePreview(
+      cashOrderData.vehicle.color,
+      cashOrderData.vehicle.wheels
+    )
+    await app.configurator.validatePrice(cashOrderData.vehicle.totalPrice)
+
     await app.configurator.proceedToCheckout(cashOrderData.vehicle.totalPrice)
     await app.checkout.validateStillOnCheckout()
 
-    // Act
     await app.checkout.fillCustomerData(cashOrderData.customer)
     await app.checkout.validateNoValidationErrors()
 
@@ -134,11 +149,14 @@ test.describe('Checkout e Confirmação - Pagamento à Vista (CT05)', () => {
     await app.checkout.submit()
 
     // Assert
+    const orderNumber = await app.checkout.getCreatedOrderNumber()
+    ordersDb.trackOrderNumber(orderNumber)
+
     await app.checkout.validateOrderConfirmation({
       statusTitle: cashOrderData.expectedStatus,
       vehicleModel: cashOrderData.vehicle.model,
       vehicleColor: cashOrderData.vehicle.color,
-      vehicleWheels: cashOrderData.vehicle.wheels,
+      vehicleWheels: cashOrderData.vehicle.summaryWheels,
       totalPrice: cashOrderData.vehicle.totalPrice,
       customerName: `${cashOrderData.customer.name} ${cashOrderData.customer.surname}`,
       customerEmail: cashOrderData.customer.email,

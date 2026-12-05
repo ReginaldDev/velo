@@ -15,7 +15,9 @@ type App = {
   checkout: ReturnType<typeof createCheckoutActions>
 }
 
-type OrdersDb = ReturnType<typeof createOrderRepository>
+type OrdersDb = ReturnType<typeof createOrderRepository> & {
+  trackOrderNumber: (orderNumber: string) => void
+}
 
 export const test = base.extend<
   { app: App; ordersDb: OrdersDb },
@@ -44,9 +46,16 @@ export const test = base.extend<
     const repository = createOrderRepository()
     const createdOrderNumbers: string[] = []
 
+    const trackOrderNumber = (orderNumber: string): void => {
+      const normalized = orderNumber.trim().toUpperCase()
+      if (normalized && !createdOrderNumbers.includes(normalized)) {
+        createdOrderNumbers.push(normalized)
+      }
+    }
+
     const trackOrder = async (insertFn: () => Promise<OrderRow>): Promise<OrderRow> => {
       const order = await insertFn()
-      createdOrderNumbers.push(order.order_number)
+      trackOrderNumber(order.order_number)
       return order
     }
 
@@ -62,6 +71,7 @@ export const test = base.extend<
       findOrderByNumber: repository.findOrderByNumber,
       deleteOrderByNumber: repository.deleteOrderByNumber,
       deleteOrdersByNumbers: repository.deleteOrdersByNumbers,
+      trackOrderNumber,
     }
 
     try {
