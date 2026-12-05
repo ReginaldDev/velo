@@ -1,6 +1,7 @@
 import { test as base } from '@playwright/test'
 import { createOrderLookupActions } from './actions/orderLookupActions'
 import { createConfiguratorActions } from './actions/configuratorActions'
+import { createCheckoutActions } from './actions/checkoutActions'
 import {
   closeDatabase,
   createOrderRepository,
@@ -11,6 +12,7 @@ import {
 type App = {
   orderLookup: ReturnType<typeof createOrderLookupActions>
   configurator: ReturnType<typeof createConfiguratorActions>
+  checkout: ReturnType<typeof createCheckoutActions>
 }
 
 type OrdersDb = ReturnType<typeof createOrderRepository>
@@ -32,6 +34,7 @@ export const test = base.extend<
     const app: App = {
       orderLookup: createOrderLookupActions(page),
       configurator: createConfiguratorActions(page),
+      checkout: createCheckoutActions(page),
     }
     await provide(app)
   },

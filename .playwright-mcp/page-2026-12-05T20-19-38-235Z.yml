@@ -1,0 +1,89 @@
+- generic:
+  - generic:
+    - list
+    - region "Notifications alt+T"
+    - generic [aria-hidden]:
+      - banner:
+        - generic:
+          - generic:
+            - button
+            - heading [level=1]: Finalizar Pedido
+          - link:
+            - /url: /
+      - main:
+        - generic:
+          - generic:
+            - generic:
+              - generic:
+                - heading [level=2]: Dados Pessoais
+                - generic:
+                  - generic:
+                    - text: Nome
+                    - textbox: João
+                  - generic:
+                    - text: Sobrenome
+                    - textbox: Silva
+                  - generic:
+                    - text: Email
+                    - textbox: cliente@email.com
+                  - generic:
+                    - text: Telefone
+                    - textbox
+                    - paragraph: Telefone inválido
+                  - generic:
+                    - text: CPF
+                    - textbox: 123.456.___-__
+                  - generic:
+                    - text: Loja para Retirada
+                    - combobox [expanded]:
+                      - generic: Selecione uma loja
+                    - combobox [aria-hidden]
+                    - paragraph: Selecione uma loja
+              - generic:
+                - heading [level=2]: Forma de Pagamento
+                - generic:
+                  - button:
+                    - paragraph: À Vista
+                    - paragraph: R$ 40.000,00
+                  - button:
+                    - paragraph: Financiamento
+                    - paragraph: 12x de R$ 3.400,00
+              - generic:
+                - generic:
+                  - checkbox
+                  - checkbox [aria-hidden]
+                  - generic:
+                    - generic:
+                      - text: Li e aceito os
+                      - link:
+                        - /url: /termos
+                        - text: Termos de Uso
+                      - text: e
+                      - link:
+                        - /url: /privacidade
+                        - text: Política de Privacidade
+                    - paragraph: Aceite os termos
+              - button: Confirmar Pedido
+          - generic:
+            - generic:
+              - heading [level=2]: Resumo
+              - heading [level=3]: Velô Sprint
+              - list:
+                - listitem:
+                  - generic: Cor
+                  - generic: Lunar White
+                - listitem:
+                  - generic: Interior
+                  - generic: carbon black
+                - listitem:
+                  - generic: Rodas
+                  - generic: aero Wheels
+              - generic:
+                - generic:
+                  - generic: Total
+                  - generic: R$ 40.000,00
+  - listbox [ref=e149]:
+    - option "Velô Paulista - Av. Paulista, 1000" [active] [ref=e150]
+    - option "Velô Faria Lima - Av. Faria Lima, 2500" [ref=e153]
+    - option "Velô Morumbi - Av. Morumbi, 1500" [ref=e156]
+    - option "Velô Ibirapuera - Av. Ibirapuera, 3000" [ref=e159]

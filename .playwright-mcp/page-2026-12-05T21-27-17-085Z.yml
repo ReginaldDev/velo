@@ -1,0 +1,34 @@
+- generic [ref=e2]:
+  - region "Notifications (F8)":
+    - list
+  - region "Notifications alt+T"
+  - generic [ref=e355]:
+    - link [ref=e356] [cursor=pointer]:
+      - /url: /
+      - img "Velô" [ref=e357]
+    - generic [ref=e358]:
+      - generic [ref=e364]:
+        - heading "Pedido Aprovado!" [level=1] [ref=e365]
+        - paragraph [ref=e366]: Seu pedido foi processado com sucesso. Em breve entraremos em contato.
+      - generic [ref=e368]:
+        - img "Velô Sprint" [ref=e370]
+        - generic [ref=e371]:
+          - heading "Velô Sprint" [level=3] [ref=e372]
+          - paragraph [ref=e373]: Lunar White • Interior cream • aero wheels
+          - paragraph [ref=e374]: R$ 40.000,00
+      - generic [ref=e375]:
+        - generic [ref=e376]:
+          - paragraph [ref=e377]: Número do Pedido
+          - paragraph [ref=e378]: VLO-FJ68D7
+        - generic [ref=e379]:
+          - paragraph [ref=e380]: Cliente
+          - paragraph [ref=e381]: Marina Costa
+        - generic [ref=e382]:
+          - paragraph [ref=e383]: Email
+          - paragraph [ref=e384]: marina.costa@velo.com.br
+        - generic [ref=e385]:
+          - paragraph [ref=e386]: Loja de Retirada
+          - paragraph [ref=e387]: Velô Paulista - Av. Paulista, 1000
+      - generic [ref=e388]:
+        - button "Consultar Pedido" [ref=e389] [cursor=pointer]
+        - button "Configurar Outro" [ref=e390] [cursor=pointer]
