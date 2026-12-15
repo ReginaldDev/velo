@@ -50,6 +50,49 @@ export function createConfiguratorActions(page: Page) {
     await expect(checkbox).not.toBeChecked()
   }
 
+  async function selectColor(color: VehicleColor): Promise<void> {
+    const colorButton = page.getByRole('button', { name: color })
+    await expect(colorButton).toBeVisible()
+    await colorButton.click()
+  }
+
+  async function selectWheels(wheel: VehicleWheel): Promise<void> {
+    const wheelButton = page.getByRole('button', { name: new RegExp(wheel, 'i') })
+    await expect(wheelButton).toBeVisible()
+    await wheelButton.click()
+  }
+
+  async function checkOptional(optional: VehicleOptional): Promise<void> {
+    const checkbox = page.getByRole('checkbox', { name: new RegExp(optional, 'i') })
+    await expect(checkbox).toBeVisible()
+    await checkbox.check()
+    await expect(checkbox).toBeChecked()
+  }
+
+  async function configureVehicle(options: {
+    color: VehicleColor
+    wheels: VehicleWheel
+    optionals?: readonly VehicleOptional[]
+    expectedPrice: string
+  }): Promise<void> {
+    const allOptionals: VehicleOptional[] = ['Precision Park', 'Flux Capacitor']
+    const selectedOptionals = options.optionals ?? []
+
+    await selectColor(options.color)
+    await selectWheels(options.wheels)
+
+    for (const optional of allOptionals) {
+      if (selectedOptionals.includes(optional)) {
+        await checkOptional(optional)
+      } else {
+        await validateOptionalUnchecked(optional)
+      }
+    }
+
+    await validatePreview(options.color, options.wheels)
+    await validatePrice(options.expectedPrice)
+  }
+
   return {
     elements: {
       configureLink,
@@ -60,6 +103,7 @@ export function createConfiguratorActions(page: Page) {
     openLandingPage,
     goToConfigurator,
     validateOptionalUnchecked,
+    configureVehicle,
 
     async open(): Promise<void> {
       await openLandingPage()
@@ -68,24 +112,11 @@ export function createConfiguratorActions(page: Page) {
       await validatePrice('R$ 40.000,00')
     },
 
-    async selectColor(color: VehicleColor): Promise<void> {
-      const colorButton = page.getByRole('button', { name: color })
-      await expect(colorButton).toBeVisible()
-      await colorButton.click()
-    },
+    selectColor,
 
-    async selectWheels(wheel: VehicleWheel): Promise<void> {
-      const wheelButton = page.getByRole('button', { name: new RegExp(wheel, 'i') })
-      await expect(wheelButton).toBeVisible()
-      await wheelButton.click()
-    },
+    selectWheels,
 
-    async checkOptional(optional: VehicleOptional): Promise<void> {
-      const checkbox = page.getByRole('checkbox', { name: new RegExp(optional, 'i') })
-      await expect(checkbox).toBeVisible()
-      await checkbox.check()
-      await expect(checkbox).toBeChecked()
-    },
+    checkOptional,
 
     async uncheckOptional(optional: VehicleOptional): Promise<void> {
       const checkbox = page.getByRole('checkbox', { name: new RegExp(optional, 'i') })

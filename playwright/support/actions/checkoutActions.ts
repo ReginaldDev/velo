@@ -28,13 +28,23 @@ export interface CheckoutCustomerData {
 
 export interface CheckoutConfirmationData {
   statusTitle: string
+  statusDescription?: string
   vehicleModel: string
   vehicleColor: string
   vehicleWheels: string
   totalPrice: string
+  installmentSummary?: string
   customerName: string
   customerEmail: string
   store: PickupStore
+}
+
+export interface FinancingSummaryData {
+  amountToFinance: string
+  installmentValue: string
+  interestRate: string
+  totalFinanced: string
+  totalInterest: string
 }
 
 export function createCheckoutActions(page: Page) {
@@ -47,6 +57,7 @@ export function createCheckoutActions(page: Page) {
   const storeCombobox = page.getByTestId('checkout-store')
   const cashPaymentButton = page.getByRole('button', { name: /À Vista/i })
   const financingPaymentButton = page.getByRole('button', { name: /Financiamento/i })
+  const entryValueInput = page.getByRole('spinbutton', { name: 'Valor da Entrada' })
   const summaryTotalPrice = page.getByTestId('summary-total-price')
   const termsCheckbox = page.getByTestId('checkout-terms')
   const submitButton = page.getByTestId('checkout-submit')
@@ -105,6 +116,82 @@ export function createCheckoutActions(page: Page) {
     await expect(cashPaymentButton).toContainText(expectedTotal)
     await expect(summaryTotalPrice).toBeVisible()
     await expect(summaryTotalPrice).toHaveText(expectedTotal)
+  }
+
+  async function mockCreditAnalysis(score: number): Promise<void> {
+    await page.route('**/functions/v1/credit-analysis', async (route) => {
+      if (route.request().method() === 'OPTIONS') {
+        await route.fulfill({
+          status: 204,
+          headers: {
+            'access-control-allow-origin': '*',
+            'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type',
+            'access-control-allow-methods': 'POST, OPTIONS',
+          },
+        })
+        return
+      }
+
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        headers: {
+          'access-control-allow-origin': '*',
+        },
+        body: JSON.stringify({
+          status: 'Done',
+          score,
+        }),
+      })
+    })
+  }
+
+  async function mockCreditAnalysisFailure(status = 503): Promise<void> {
+    await page.route('**/functions/v1/credit-analysis', async (route) => {
+      if (route.request().method() === 'OPTIONS') {
+        await route.fulfill({
+          status: 204,
+          headers: {
+            'access-control-allow-origin': '*',
+            'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type',
+            'access-control-allow-methods': 'POST, OPTIONS',
+          },
+        })
+        return
+      }
+
+      await route.fulfill({
+        status,
+        contentType: 'application/json',
+        headers: {
+          'access-control-allow-origin': '*',
+        },
+        body: JSON.stringify({ error: 'Falha na consulta de crédito' }),
+      })
+    })
+  }
+
+  async function validateCreditAnalysisErrorToast(): Promise<void> {
+    await expect(
+      page.getByText('Falha ao consultar análise de crédito. Verifique seus dados ou tente mais tarde.')
+    ).toBeVisible()
+  }
+
+  async function fillEntryValue(value: number): Promise<void> {
+    await expect(entryValueInput).toBeVisible()
+    await entryValueInput.fill(String(value))
+  }
+
+  async function validateFinancingSummary(expected: FinancingSummaryData): Promise<void> {
+    await expect(financingPaymentButton).toBeVisible()
+    await expect(financingPaymentButton).toContainText(`12x de ${expected.installmentValue}`)
+    await expect(page.getByText(`Valor a financiar: ${expected.amountToFinance}`)).toBeVisible()
+    await expect(page.getByText(`Parcela (12x): ${expected.installmentValue}`)).toBeVisible()
+    await expect(page.getByText(`Taxa de juros: ${expected.interestRate}`)).toBeVisible()
+    await expect(page.getByText(`Total financiado: ${expected.totalFinanced}`)).toBeVisible()
+    await expect(page.getByText(`Juros totais: ${expected.totalInterest}`)).toBeVisible()
+    await expect(summaryTotalPrice).toBeVisible()
+    await expect(summaryTotalPrice).toHaveText(expected.totalFinanced)
   }
 
   async function acceptTerms(): Promise<void> {
@@ -170,13 +257,23 @@ export function createCheckoutActions(page: Page) {
     return (await orderNumberText.textContent())?.trim() ?? ''
   }
 
+  async function goToOrderLookup(): Promise<void> {
+    await expect(lookupOrderButton).toBeVisible()
+    await lookupOrderButton.click()
+    await expect(page).toHaveURL('/lookup')
+    await expect(page.getByRole('heading', { name: 'Consultar Pedido' })).toBeVisible()
+  }
+
   async function validateOrderConfirmation(expected: CheckoutConfirmationData): Promise<string> {
     const orderNumber = await getCreatedOrderNumber()
 
     const statusHeading = page.getByRole('heading', { name: expected.statusTitle, level: 1 })
     await expect(statusHeading).toBeVisible()
     await expect(
-      page.getByText('Seu pedido foi processado com sucesso. Em breve entraremos em contato.')
+      page.getByText(
+        expected.statusDescription ??
+          'Seu pedido foi processado com sucesso. Em breve entraremos em contato.'
+      )
     ).toBeVisible()
 
     await expect(page.getByRole('heading', { name: expected.vehicleModel, level: 3 })).toBeVisible()
@@ -184,6 +281,9 @@ export function createCheckoutActions(page: Page) {
       page.getByText(new RegExp(`${expected.vehicleColor}.*${expected.vehicleWheels}`, 'i'))
     ).toBeVisible()
     await expect(page.getByText(expected.totalPrice)).toBeVisible()
+    if (expected.installmentSummary) {
+      await expect(page.getByText(expected.installmentSummary)).toBeVisible()
+    }
 
     await expect(page.getByText(expected.customerName)).toBeVisible()
     await expect(page.getByText(expected.customerEmail)).toBeVisible()
@@ -206,6 +306,7 @@ export function createCheckoutActions(page: Page) {
       storeCombobox,
       cashPaymentButton,
       financingPaymentButton,
+      entryValueInput,
       summaryTotalPrice,
       termsCheckbox,
       submitButton,
@@ -217,6 +318,11 @@ export function createCheckoutActions(page: Page) {
     selectStore,
     selectPaymentMethod,
     validateCashPaymentSummary,
+    mockCreditAnalysis,
+    mockCreditAnalysisFailure,
+    validateCreditAnalysisErrorToast,
+    fillEntryValue,
+    validateFinancingSummary,
     acceptTerms,
     submit,
     getFieldAlert,
@@ -225,6 +331,7 @@ export function createCheckoutActions(page: Page) {
     validateNoValidationErrors,
     validateStillOnCheckout,
     getCreatedOrderNumber,
+    goToOrderLookup,
     validateOrderConfirmation,
   }
 }

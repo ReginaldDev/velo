@@ -56,4 +56,16 @@ test.describe('Consulta de Pedido', () => {
     await app.orderLookup.elements.orderInput.fill('   ')
     await expect(button).toBeDisabled()
   })
+
+  test('CT18 - deve consultar um pedido digitando código em minúsculas e com espaços extras', async ({
+    app,
+    ordersDb,
+  }) => {
+    const insertedOrder = await ordersDb.insertApprovedOrder(ordersData.approved)
+    const order = toOrderDetails(insertedOrder)
+
+    await app.orderLookup.searchOrder(`  ${order.number.toLowerCase()}  `)
+    await app.orderLookup.validateOrderDetails(order)
+    await app.orderLookup.validateStatusBadge(order.status)
+  })
 })

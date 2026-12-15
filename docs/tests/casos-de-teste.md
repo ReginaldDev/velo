@@ -286,3 +286,177 @@ Validar que ordens não cadastradas ou strings aleatórias não vazam dados nem 
 
 #### Critérios de Aceitação
 - Se `orderId` não retorna dados exatos pela API, o feedback de falha "Pedido não encontrado" é retornado de forma amigável ao cliente.
+
+---
+
+### CT12 - Checkout e Análise de Crédito - Fronteiras de Score (500, 501 e 700)
+
+#### Objetivo
+Validar o comportamento exato nas fronteiras numéricas da regra de classificação por Score de Crédito (`<= 500`, `501 a 700` e `> 700`).
+
+#### Pré-Condições
+- Estar no Checkout com um veículo base configurado (R$ 40.000,00).
+- Utilizar CPFs/mocks que retornem exatamente os scores `500`, `501` e `700` sem entrada (`0`).
+
+#### Passos
+
+| Id | Ação | Resultado Esperado |
+|----|------|--------------------|
+| 1  | Preencher dados válidos, selecionar "Financiamento" com entrada `0` e confirmar com Score `500` | Pedido criado com status `REPROVADO` e tela exibe "Crédito Reprovado". |
+| 2  | Repetir o fluxo com Score `501` | Pedido criado com status `EM_ANALISE` e tela exibe "Pedido em Análise". |
+| 3  | Repetir o fluxo com Score `700` | Pedido criado com status `EM_ANALISE` e tela exibe "Pedido em Análise". |
+
+#### Resultados Esperados
+- Os valores limite respeitam rigorosamente os intervalos definidos na regra de negócio.
+
+#### Critérios de Aceitação
+- `Score === 500` deve ser `REPROVADO`.
+- `Score === 501` e `Score === 700` devem ser `EM_ANALISE`.
+
+---
+
+### CT13 - Checkout e Exceção de Crédito - Entrada Exata de 50% com Score Baixo (Aprovado)
+
+#### Objetivo
+Validar a fronteira exata da regra de exceção (`Entrada / Valor Total >= 0.5`) com entrada exatamente igual a 50% do veículo base (`R$ 20.000,00`).
+
+#### Pré-Condições
+- Veículo base R$ 40.000,00 no Checkout.
+- Score de crédito `<= 500`.
+
+#### Passos
+
+| Id | Ação | Resultado Esperado |
+|----|------|--------------------|
+| 1  | Preencher dados válidos e selecionar "Financiamento" | Opção de financiamento exibida. |
+| 2  | Preencher "Valor da Entrada" com `20000` (50% de R$ 40.000,00) | Valor a financiar `R$ 20.000,00`, parcela `R$ 1.700,00`, total financiado `R$ 20.400,00` e juros `R$ 400,00`. |
+| 3  | Aceitar os termos e clicar em "Confirmar Pedido" | Pedido é aprovado pela exceção de entrada e direciona para `/success` com "Pedido Aprovado!" e total `R$ 40.400,00`. |
+
+#### Resultados Esperados
+- O pedido é salvo com status `APROVADO`.
+
+#### Critérios de Aceitação
+- Entrada exatamente igual a 50% (`20000` em `40000`) ativa a aprovação automática.
+
+---
+
+### CT14 - Checkout e Análise de Crédito - Entrada Logo Abaixo de 50% com Score Baixo (Reprovado)
+
+#### Objetivo
+Validar que uma entrada imediatamente inferior a 50% (`R$ 19.999,00` em `R$ 40.000,00`) não ativa a exceção de aprovação quando o score é baixo.
+
+#### Pré-Condições
+- Veículo base R$ 40.000,00 no Checkout.
+- Score de crédito `<= 500`.
+
+#### Passos
+
+| Id | Ação | Resultado Esperado |
+|----|------|--------------------|
+| 1  | Preencher dados válidos e selecionar "Financiamento" | Opção de financiamento exibida. |
+| 2  | Preencher "Valor da Entrada" com `19999` | Sistema calcula o financiamento sobre `R$ 20.001,00`. |
+| 3  | Aceitar os termos e clicar em "Confirmar Pedido" | Pedido é reprovado e `/success` exibe "Crédito Reprovado". |
+
+#### Resultados Esperados
+- O pedido é salvo com status `REPROVADO`.
+
+#### Critérios de Aceitação
+- `19999 / 40000 < 0.5` não aciona a regra de exceção.
+
+---
+
+### CT15 - Checkout e Financiamento - Entrada de 100% do Valor do Veículo
+
+#### Objetivo
+Validar o comportamento financeiro quando o cliente informa entrada igual a 100% do valor do veículo (`R$ 40.000,00`) na aba Financiamento.
+
+#### Pré-Condições
+- Veículo base R$ 40.000,00 no Checkout.
+
+#### Passos
+
+| Id | Ação | Resultado Esperado |
+|----|------|--------------------|
+| 1  | Preencher dados válidos e selecionar "Financiamento" | Campos de financiamento exibidos. |
+| 2  | Preencher "Valor da Entrada" com `40000` | Valor a financiar `R$ 0,00`, parcela `R$ 0,00`, total financiado `R$ 0,00` e juros totais `R$ 0,00`. |
+| 3  | Aceitar os termos e confirmar | Pedido é criado com status `APROVADO` e total final `R$ 40.000,00`. |
+
+#### Resultados Esperados
+- O cálculo não gera valores negativos ou `NaN` e o pedido é aprovado.
+
+#### Critérios de Aceitação
+- Entrada igual a `100%` zera os juros e o valor financiado.
+
+---
+
+### CT16 - Checkout e Exceção de Crédito - Veículo Completo com Opcionais e Entrada de 50%
+
+#### Objetivo
+Garantir que o percentual de 50% da exceção de crédito é calculado sobre o valor total configurado com rodas Sport e opcionais (`R$ 52.500,00`), e não apenas sobre o valor base.
+
+#### Pré-Condições
+- Veículo configurado com `Sport Wheels` (+R$ 2.000,00), `Precision Park` (+R$ 5.500,00) e `Flux Capacitor` (+R$ 5.000,00), totalizando `R$ 52.500,00`.
+- Score de crédito `<= 500`.
+
+#### Passos
+
+| Id | Ação | Resultado Esperado |
+|----|------|--------------------|
+| 1  | Configurar cor, rodas Sport e ambos opcionais no configurador | Preço exibido de `R$ 52.500,00`. |
+| 2  | Avançar ao checkout, preencher dados válidos e selecionar "Financiamento" | Aba Financiamento habilitada. |
+| 3  | Informar entrada de `26250` (50% de `R$ 52.500,00`), aceitar termos e confirmar | Valor a financiar `R$ 26.250,00`, parcela `R$ 2.231,25`, total financiado `R$ 26.775,00` e pedido aprovado (`APROVADO`). |
+
+#### Resultados Esperados
+- O pedido com configuração completa é aprovado com total final de `R$ 53.025,00`.
+
+#### Critérios de Aceitação
+- Regra de 50% considera o valor total configurado (`R$ 52.500,00`).
+
+---
+
+### CT17 - Checkout e Análise de Crédito - Falha na API de Análise de Crédito
+
+#### Objetivo
+Garantir que, diante de erro ou indisponibilidade da API de análise de crédito, o sistema informa o cliente de forma amigável e não cria pedido órfão.
+
+#### Pré-Condições
+- Estar no Checkout com dados válidos e modalidade "Financiamento" selecionada.
+- API `credit-analysis` retornando erro HTTP (`503`).
+
+#### Passos
+
+| Id | Ação | Resultado Esperado |
+|----|------|--------------------|
+| 1  | Preencher formulário válido, selecionar "Financiamento", aceitar termos e clicar em "Confirmar Pedido" | Sistema tenta consultar a análise de crédito e recebe falha. |
+| 2  | Observar o feedback na tela | Toast de erro com a mensagem `"Falha ao consultar análise de crédito. Verifique seus dados ou tente mais tarde."` é exibido. |
+| 3  | Verificar a URL atual | Usuário permanece na página `/order` e o botão volta ao estado habilitado. |
+
+#### Resultados Esperados
+- Nenhum redirecionamento ocorre e nenhum pedido é gravado no banco de dados.
+
+#### Critérios de Aceitação
+- Falha na análise de crédito bloqueia a criação do pedido e exibe feedback visual.
+
+---
+
+### CT18 - Consulta de Pedidos - Normalização de Código em Minúsculas e com Espaços
+
+#### Objetivo
+Garantir que a consulta de pedidos normaliza espaços extras e letras minúsculas no número do pedido antes de consultar o banco.
+
+#### Pré-Condições
+- Existir um pedido válido cadastrado (ex: `VLO-ABC123`).
+- Estar na página `/lookup`.
+
+#### Passos
+
+| Id | Ação | Resultado Esperado |
+|----|------|--------------------|
+| 1  | Digitar o código do pedido em minúsculas e com espaços nas extremidades (ex: `  vlo-abc123  `) | Campo aceita a entrada. |
+| 2  | Clicar em "Buscar Pedido" | Sistema localiza e exibe o card completo do pedido correspondente. |
+
+#### Resultados Esperados
+- A busca funciona independentemente de capitalização ou espaços acidentais.
+
+#### Critérios de Aceitação
+- `trim()` e `toUpperCase()` são aplicados na consulta do pedido.
