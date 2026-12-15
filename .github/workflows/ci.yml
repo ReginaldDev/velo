@@ -12,7 +12,6 @@ on:
 env:
   NODE_VERSION: '24'
   VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-  VERCEL_SCOPE: ${{ secrets.VERCEL_SCOPE }}
   VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
   VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
 
@@ -70,7 +69,7 @@ jobs:
 
       # Obter as configuraçoes do Vercel
       - name: Pull Vercel Config
-        run: yarn vercel pull --yes --environment=preview --token=$VERCEL_TOKEN --scope=$VERCEL_SCOPE
+        run: yarn vercel pull --yes --environment=preview --token=$VERCEL_TOKEN 
       
       # Build para o Vercel
       - name: Build Vercel
@@ -78,4 +77,4 @@ jobs:
       
       # Deploy Preview
       - name: Deploy Preview 
-        run: yarn vercel deploy --prebuilt --target=preview --token=$VERCEL_TOKEN --scope=$VERCEL_SCOPE
+        run: yarn vercel deploy --prebuilt --target=preview --token=$VERCEL_TOKEN
