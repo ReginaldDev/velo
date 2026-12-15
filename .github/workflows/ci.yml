@@ -70,7 +70,7 @@ jobs:
       
       # Build para o Vercel
       - name: Build Vercel
-        run: yarn vercel build --token$VERCEL_TOKEN
+        run: yarn vercel build --token=$VERCEL_TOKEN
       
       # Deploy Preview
       - name: Deploy Preview 
