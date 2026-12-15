@@ -47,6 +47,8 @@ jobs:
     name: Build & Deploy Vercel Preview
     needs: [unit-tests]
     runs-on: ubuntu-latest
+    outputs:
+      deployment-url: ${{ steps.deploy.outputs.deployment-url }}
 
     steps:
       # Obtém o código-fonte do repositório.
@@ -76,5 +78,50 @@ jobs:
         run: yarn vercel build --token=$VERCEL_TOKEN
       
       # Deploy Preview
-      - name: Deploy Preview 
-        run: yarn vercel deploy --prebuilt --target=preview --token=$VERCEL_TOKEN
+      - name: Deploy Preview
+        id: Deploy
+        run: |
+          URL=$(yarn vercel deploy --prebuilt --target=preview --token=$VERCEL_TOKEN)
+          echo "deployment-url=$URL" >> $GITHUB_OUTPUT
+
+  e2e-tests:
+    name: Run E2E Tests
+    needs: [unit-tests]
+    runs-on: ubuntu-latest
+
+    steps:
+      # Obtém o código-fonte do repositório.
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      # Configura a versão do Node.js definida nas variáveis globais.
+      - name: Setup Node
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # Habilita o Corepack para disponibilizar o Yarn.
+      - name: Enable Corepack
+        run: corepack enable
+
+      # Instala as dependências respeitando o yarn.lock.
+      - name: Install Dependencies
+        run: yarn install --frozen-lockfile
+
+      # Instalacao do Chromium
+      - name: Install Playwright Browser
+        run: yarn playwright install --with-deps chromium
+      
+      #Execução dos Testes de Regressão
+      - name: Run E2E Regression Tests
+        run: yarn playwright test playwright/e2e/online.spec.ts
+        env:
+          BASE_URL: ${{ needs.build-and-deploy.outputs.deployment-url }}
+          
+      #Relatorio de Testes Automatizados
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: playwright-report
+          path: playwright-report
