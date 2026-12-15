@@ -173,7 +173,7 @@ export function createCheckoutActions(page: Page) {
 
   async function validateCreditAnalysisErrorToast(): Promise<void> {
     await expect(
-      page.getByText('Falha ao consultar análise de crédito. Verifique seus dados ou tente mais tarde.')
+      page.getByTestId('toast-error').getByText('Falha ao consultar análise de')
     ).toBeVisible()
   }
 
@@ -272,7 +272,7 @@ export function createCheckoutActions(page: Page) {
     await expect(
       page.getByText(
         expected.statusDescription ??
-          'Seu pedido foi processado com sucesso. Em breve entraremos em contato.'
+        'Seu pedido foi processado com sucesso. Em breve entraremos em contato.'
       )
     ).toBeVisible()
 
