@@ -11,6 +11,8 @@ on:
 
 env:
   NODE_VERSION: '24'
+  VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+  VERCEL_SCOPE: reginaldos-projects-765a76e6/velo
 
 jobs:
   unit-tests:
@@ -39,3 +41,35 @@ jobs:
       # Executa exclusivamente os testes unitários com Vitest.
       - name: Run Unit Tests
         run: yarn test
+
+  build-and-deploy:
+    name: Build & Deploy Vercel Preview
+    needs: [unit-tests]
+    runs-on: ubuntu-latest
+
+    steps:
+      # Obtém o código-fonte do repositório.
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      # Configura a versão do Node.js definida nas variáveis globais.
+      - name: Setup Node
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # Habilita o Corepack para disponibilizar o Yarn.
+      - name: Enable Corepack
+        run: corepack enable
+
+      # Instala as dependências respeitando o yarn.lock.
+      - name: Install Dependencies
+        run: yarn install --frozen-lockfile
+      
+      # Build para o Vercel
+      -name: Build Vercel
+       run: yarn vercel build --token$VERCEL_TOKEN
+      
+      # Deploy Preview
+      -name: Deploy Preview 
+       run: yarn vercel deploy --prebuilt --target=preview --token=$VERCEL_TOKEN --scope=$VERCEL_SCOPE
