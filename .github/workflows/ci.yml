@@ -1,0 +1,41 @@
+
+# Workflow de integração contínua focado exclusivamente na execução de testes unitários.
+# Estrutura preparada para expansão futura do pipeline de CI.
+
+name: Continuous Integration
+
+on:
+  push:
+    branches:
+      - main
+
+env:
+  NODE_VERSION: '24'
+
+jobs:
+  unit-tests:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      # Obtém o código-fonte do repositório.
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+
+      # Configura a versão do Node.js definida nas variáveis globais.
+      - name: Setup Node
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      # Habilita o Corepack para disponibilizar o Yarn.
+      - name: Enable Corepack
+        run: corepack enable
+
+      # Instala as dependências respeitando o yarn.lock.
+      - name: Install Dependencies
+        run: yarn install --frozen-lockfile
+
+      # Executa exclusivamente os testes unitários com Vitest.
+      - name: Run Unit Tests
+        run: yarn test
