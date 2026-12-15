@@ -99,7 +99,12 @@ const Order = () => {
   
   // Cálculo dinâmico das parcelas baseado no valor da entrada
   // Parcela = (Total - Entrada) / 12 * 1.02
-  const { installmentValue, finalPrice: financingFinalPrice } = calculateFinancing(
+  const {
+    amountToFinance,
+    installmentValue,
+    totalFinanced,
+    finalPrice: financingFinalPrice,
+  } = calculateFinancing(
     totalPrice,
     entryValue
   );
