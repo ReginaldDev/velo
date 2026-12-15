@@ -26,6 +26,7 @@ import {
   OPTIONAL_PRICES,
 } from '@/store/configuratorStore';
 import { createOrder } from '@/hooks/useOrders';
+import { calculateFinancing, evaluateCreditStatus } from '@/lib/creditAnalysis';
 import { supabase } from '@/integrations/supabase/client';
 
 import logo from '@/assets/brand.svg';
@@ -98,9 +99,10 @@ const Order = () => {
   
   // Cálculo dinâmico das parcelas baseado no valor da entrada
   // Parcela = (Total - Entrada) / 12 * 1.02
-  const amountToFinance = Math.max(0, totalPrice - entryValue);
-  const installmentValue = (amountToFinance / 12) * 1.02;
-  const totalFinanced = installmentValue * 12;
+  const { installmentValue, finalPrice: financingFinalPrice } = calculateFinancing(
+    totalPrice,
+    entryValue
+  );
 
   const handleChange = (field: keyof FormData, value: string | boolean) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
@@ -148,26 +150,7 @@ const Order = () => {
           return;
         }
 
-        const score = data.score;
-        const entryPercentage = entryValue / totalPrice;
-
-        // Regras de Decisão (Ordem de Avaliação)
-        // 1️⃣ Regra da Entrada Alta: SE (Entrada >= 50% do Total) E (Score < 700) → APROVADO
-        if (entryPercentage >= 0.5 && score < 700) {
-          orderStatus = 'APROVADO';
-        }
-        // 2️⃣ Score Alto: SE Score > 700 → APROVADO
-        else if (score > 700) {
-          orderStatus = 'APROVADO';
-        }
-        // 3️⃣ Score Médio: SE Score entre 501 e 700 → EM_ANALISE
-        else if (score >= 501 && score <= 700) {
-          orderStatus = 'EM_ANALISE';
-        }
-        // 4️⃣ Score Baixo: SE Score <= 500 → REPROVADO
-        else {
-          orderStatus = 'REPROVADO';
-        }
+        orderStatus = evaluateCreditStatus(data.score, entryValue, totalPrice);
 
       } catch (err) {
         console.error('Credit analysis network error:', err);
@@ -184,7 +167,7 @@ const Order = () => {
     }
 
     const finalPrice = paymentMethod === 'financiamento' 
-      ? (entryValue + totalFinanced) 
+      ? financingFinalPrice 
       : totalPrice;
 
     const optionalsSanitized = (
