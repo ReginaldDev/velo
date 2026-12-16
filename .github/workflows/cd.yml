@@ -12,6 +12,7 @@ env:
   VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
   VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
   VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+  VERCEL_SCOPE: ${{ secrets.VERCEL_SCOPE }}
 
 jobs:
   unit-tests:
@@ -110,9 +111,10 @@ jobs:
     needs: [build-and-deploy, e2e-tests]
     runs-on: ubuntu-latest
 
-    steps: 
+    steps:
       - name: Vercel promote
-        run: npx vercel@latest promote ${{ needs.build-and-deploy.outputs.deployment-url }} \
-             --token=$VERCEL_TOKEN \
-             --scope=$VERCEL_SCOPE \
-             --yes
+        run: |
+          npx vercel@latest promote ${{ needs.build-and-deploy.outputs.deployment-url }} \
+          --token=$VERCEL_TOKEN \
+          --scope=$VERCEL_ORG_ID \
+          --yes
