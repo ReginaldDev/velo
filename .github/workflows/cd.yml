@@ -1,4 +1,5 @@
 # Workflow de integração contínua: testes unitários, deploy de preview na Vercel e testes E2E.
+# Após aprovação dos testes E2E no ambiente de Preview, realiza build e deploy exclusivos de Produção.
 
 name: Continuous Deployment
 
@@ -35,7 +36,7 @@ jobs:
         run: yarn install --frozen-lockfile
 
       - name: Run Unit Tests
-        run: yarn test
+        run: yarn test --run
 
   build-and-deploy:
     name: Build & Deploy Vercel Preview
@@ -60,7 +61,7 @@ jobs:
         run: yarn install --frozen-lockfile
 
       - name: Pull Vercel Config
-        run: yarn vercel pull --yes --environment=preview --token=$VERCEL_TOKEN
+        run: yarn vercel pull --yes --environment=preview --token=$VERCEL_TOKEN --scope=$VERCEL_SCOPE
 
       - name: Build Vercel
         run: yarn vercel build --token=$VERCEL_TOKEN
@@ -95,9 +96,11 @@ jobs:
         run: yarn playwright install --with-deps chromium
 
       - name: Run E2E Regression Tests
-        run: yarn playwright test 
+        run: yarn playwright test
         env:
           BASE_URL: ${{ needs.build-and-deploy.outputs.deployment-url }}
+          DATABASE_URL: ${{ secrets.PREVIEW_DATABASE_URL }}
+          TESTDINO_TOKEN: ${{ secrets.TD_TOKEN }}
 
       - name: Upload Playwright report
         if: ${{ !cancelled() }}
@@ -105,22 +108,35 @@ jobs:
         with:
           name: playwright-report
           path: playwright-report
-      
-      - name: Publish Testdino Report
-        if: ${{ !cancelled() }}
-        env:
-          TESTDINO_TOKEN: ${{ secrets.TD_TOKEN }}
-        run: npx playwright test
-  
-  promote:
-    name: Promote to Production
+
+  deploy-production:
+    name: Build & Deploy Vercel Production
     needs: [build-and-deploy, e2e-tests]
     runs-on: ubuntu-latest
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
     steps:
-      - name: Vercel promote
-        run: |
-          npx vercel@latest promote ${{ needs.build-and-deploy.outputs.deployment-url }} \
-          --token=$VERCEL_TOKEN \
-          --scope=$VERCEL_ORG_ID \
-          --yes
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Install Dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Pull Vercel Production Config
+        run: yarn vercel pull --yes --environment=production --token=$VERCEL_TOKEN --scope=$VERCEL_SCOPE
+
+      - name: Build Vercel Production
+        run: yarn vercel build --prod --token=$VERCEL_TOKEN
+
+      - name: Deploy Production
+        run: yarn vercel deploy --prebuilt --prod --token=$VERCEL_TOKEN
