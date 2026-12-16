@@ -105,6 +105,12 @@ jobs:
         with:
           name: playwright-report
           path: playwright-report
+      
+      - name: Publish Testdino Report
+        if: ${{ !cancelled() }}
+        env:
+          TESTDINO_TOKEN: ${{ secrets.TESTDINO_TOKEN }}
+        run: npx playwright test
   
   promote:
     name: Promote to Production
