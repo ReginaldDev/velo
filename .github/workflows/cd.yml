@@ -107,12 +107,12 @@ jobs:
   
   promote:
     name: Promote to Production
-    needs: [e2e-tests]
+    needs: [build-and-deploy, e2e-tests]
     runs-on: ubuntu-latest
 
     steps: 
       - name: Vercel promote
-        run: yarn vercel promote ${{ needs.build-and-deploy.outputs.deployment-url }} \
+        run: npx vercel@latest promote ${{ needs.build-and-deploy.outputs.deployment-url }} \
              --token=$VERCEL_TOKEN \
              --scope=$VERCEL_SCOPE \
              --yes
