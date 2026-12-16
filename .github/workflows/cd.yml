@@ -109,7 +109,7 @@ jobs:
       - name: Publish Testdino Report
         if: ${{ !cancelled() }}
         env:
-          TESTDINO_TOKEN: ${{ secrets.TESTDINO_TOKEN }}
+          TESTDINO_TOKEN: ${{ secrets.TD_TOKEN }}
         run: npx playwright test
   
   promote:
